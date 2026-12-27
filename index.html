@@ -79,7 +79,8 @@ aside{border-left:none;border-top:1px solid var(--rule);overflow:visible}.group{
   <div class="group">
    <div class="paneltitle"><h2>单个入口</h2><div class="pager"><button id="prev" class="sq" data-i="left" aria-label="上一个入口"></button><span id="index"></span><button id="next" class="sq" data-i="right" aria-label="下一个入口"></button></div></div>
    <div class="line"><label for="word">入口名称</label><button class="link" id="restore" data-i="reset">还原入口</button></div>
-   <div class="field"><input type="text" id="word" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入入口名称"><span id="count"></span></div>
+   <div class="field"><input type="text" id="word" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="建议用 2 到 4 个字" aria-describedby="count nameHint"><span id="count"></span></div>
+   <p id="nameHint" class="explain" role="status" hidden></p>
    <div class="line iconhead"><div class="sub">替换图标</div><div id="iconname" class="small"></div></div>
    <div id="palette" role="group" aria-label="选择图标"></div>
   </div>
@@ -119,6 +120,7 @@ const makeBtn=(par,label,fn,ico)=>{let b=document.createElement('button');b.text
 const pressed=(n,v)=>n.setAttribute('aria-pressed',String(!!v));
 const clone=obj=>JSON.parse(JSON.stringify(obj)), langFont='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
 const baseLayout={width:402,icon:34,font:13,gap:4,row:8};
+themes[1].words[0]='整点抢券';
 const defaults=themes.map(t=>t.words.map((word,i)=>({word,icon:t.order[i]})));
 const ranges=[['icon','图标框高度',24,42],['font','文字字号',11,16],['gap','图文间距',0,12],['row','两行间距',4,24]];
 const widths=[375,390,402,430], historyBack=[],historyNext=[],key='shortcut-studio-home-2';
@@ -143,29 +145,42 @@ function addImage(par,idx,x,y,h){
  node.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',src.src);par.append(node)
 }
 const measure=document.createElement('canvas').getContext('2d');
-function linesFor(word,size,w){
- measure.font=size+'px '+langFont;const lines=[''];
- for(const c of Array.from(word)){
-  let s=lines.at(-1)+c;
-  if(measure.measureText(s).width>w&&lines.at(-1))lines.push(c);else lines[lines.length-1]=s;
- }return lines
+const shortNames=new Map([
+ ['整点抢优惠券','整点抢券'],['限时抢优惠券','限时抢券'],['现金大转盘','现金转盘'],
+ ['免费领水果','免费水果'],['9块9特卖','9.9特卖'],['补贴多人团','补贴拼团']
+]);
+const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null;
+function singleName(word,max){
+ const name=word.trim(),fits=s=>measure.measureText(s).width<=max;
+ if(name==='整点抢优惠券')return '整点抢券';
+ if(fits(name))return name;
+ const short=shortNames.get(name);
+ if(short&&fits(short))return short;
+ // Keep the full custom name in the editor so changes in canvas size are reversible.
+ const chars=segmenter?Array.from(segmenter.segment(name),p=>p.segment):Array.from(name);
+ let start='';
+ for(const c of chars){if(!fits(start+c+'…'))break;start+=c}
+ return start+'…'
 }
 function artwork(){
  const list=state.items[state.scene],{width,icon,font,gap,row}=state.layout,cell=(width-24)/5,lh=font+5;
  const boxes=[],root=el('svg',{width,role:'img','aria-label':themes[state.scene].name+'金刚区'});
  root.setAttributeNS('http://www.w3.org/2000/xmlns/','xmlns:xlink','http://www.w3.org/1999/xlink');
- const lines=list.map(a=>linesFor(a.word,font,cell-3));let top=12;
+ measure.font=font+'px '+langFont;
+ const names=list.map(a=>singleName(a.word,cell-3)),capacity=Math.floor((cell-3)/measure.measureText('字').width);
+ let top=12;
  for(let r=0;r<2;r++){
-  const h=Math.max(44,icon+gap+lh*Math.max(...lines.slice(r*5,r*5+5).map(q=>q.length)));
+  const h=Math.max(44,icon+gap+lh);
   for(let j=0;j<5;j++){
    const i=r*5+j,l=12+j*cell,x=l+cell/2,g=el('g',{id:'entry-'+(i+1)});root.append(g);addImage(g,list[i].icon,x,top,icon);
-   lines[i].forEach((s,z)=>{const t=el('text',{x,y:top+icon+gap+(z+.5)*lh+font*.35,'text-anchor':'middle','font-size':font,'font-family':langFont,fill:'#000000'});t.textContent=s;g.append(t)});
+   const t=el('text',{x,y:top+icon+gap+.5*lh+font*.35,'text-anchor':'middle','font-size':font,'font-family':langFont,fill:'#000000'});
+   t.textContent=names[i];g.append(t);
    boxes.push({x:l,y:top,width:cell,height:h});
   }
   top+=h+(r===0?row:12)
  }
  root.setAttribute('height',top);root.setAttribute('viewBox','0 0 '+width+' '+top);
- return {root,width,height:top,boxes}
+ return {root,width,height:top,boxes,names,capacity}
 }
 
 const hits=Array.from({length:10},(_,i)=>{let b=makeBtn('overlay','',()=>setIndex(i));b.className='hit';for(let k=0;k<4;k++)b.append(document.createElement('i'));b.ondblclick=()=>{$('word').focus();$('word').select()};return b});
@@ -196,12 +211,15 @@ function render(){
  $('index').textContent=String(index+1).padStart(2,'0')+' / 10';
  $('dimensions').textContent=width+' × '+height+' px';$('artTitle').textContent='首页金刚区  /  '+t.name;
  if(!composition&&$('word').value!==item.word)$('word').value=item.word;
- $('count').textContent=item.word.length+' / 12';$('iconname').textContent=titles[item.icon];
+ $('count').textContent='单行约 '+draft.capacity+' 字';$('iconname').textContent=titles[item.icon];
+ const shown=draft.names[index];
+ $('nameHint').hidden=shown===item.word.trim();
+ $('nameHint').textContent=shown.endsWith('…')?'名称过长，预览和导出会显示「'+shown+'」。建议改短。':'预览和导出使用简称「'+shown+'」。';
  $('overlay').hidden=preview;pressed($('view'),preview);$('view').querySelector('span').textContent=preview?'编辑':'预览';
  $('tip').querySelector('span').textContent=preview?'切换到编辑模式可重新选择入口':'点选入口，修改名称或替换图标';
  hits.forEach((n,i)=>{
   const b=boxes[i];Object.assign(n.style,{left:100*b.x/width+'%',top:100*b.y/height+'%',width:100*b.width/width+'%',height:100*b.height/height+'%'});
-  n.setAttribute('aria-label','第'+(i+1)+'个入口 '+state.items[scene][i].word);pressed(n,i===index);
+  n.setAttribute('aria-label','第'+(i+1)+'个入口 '+draft.names[i]);pressed(n,i===index);
  });
  chips.forEach((b,i)=>pressed(b,scene===i));palette.forEach((b,i)=>pressed(b,i===item.icon));sizes.forEach((b,i)=>pressed(b,widths[i]===width));
  ranges.forEach(([k,,min,max])=>{const v=layout[k];if($(k).value!=v)$(k).value=v;$(k).style.setProperty('--pct',((v-min)/(max-min)*100)+'%');$(k+'Out').textContent=v;$(k).setAttribute('aria-valuetext',v+' 像素')});
