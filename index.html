@@ -24,7 +24,7 @@ main{height:calc(100vh - 74px);height:calc(100dvh - 74px);display:grid;grid-temp
 .art{position:relative;background:white;box-shadow:0 24px 46px -18px #15203921,0 3px 9px #1a234006,0 0 0 1px #d8d9e38c}
 .art.check{background:conic-gradient(#f1f1f3 25%,white 25% 50%,#f1f1f3 50% 75%,white 75%) 0 0/20px 20px}
 #render>svg{display:block;width:100%;height:auto}#overlay{position:absolute;inset:0}.hit{position:absolute;display:block;height:auto;border-radius:0;padding:0;-webkit-tap-highlight-color:transparent}
-.hit:hover{background:#f12b3106;box-shadow:inset 0 0 0 1px #f67d79}.hit[aria-pressed=true]{box-shadow:0 0 0 1.5px #ef4a4e}
+.hit::before{content:'';position:absolute;inset:0;min-height:44px}.hit:nth-child(-n+5)::before{top:auto;bottom:0}.hit:hover{background:#f12b3106;box-shadow:inset 0 0 0 1px #f67d79}.hit[aria-pressed=true]{box-shadow:0 0 0 1.5px #ef4a4e}
 .hit[aria-pressed=true] i{display:block;position:absolute;background:white;border:1.5px solid #ed4349;width:7px;height:7px;border-radius:1px}.hit i:nth-child(1){left:-4px;top:-4px}.hit i:nth-child(2){right:-4px;top:-4px}.hit i:nth-child(3){left:-4px;bottom:-4px}.hit i:nth-child(4){right:-4px;bottom:-4px}
 #overlay[hidden]{display:none}.tip{justify-content:center;margin-top:28px;gap:7px;color:#737581;font-size:13px}.tip svg{width:16px;height:16px}
 .stagefooter{padding:0 28px 23px;gap:8px}.note{display:flex;align-items:center;gap:7px;font-size:12px;color:#737480}.note svg{width:16px}.zoom{font-size:13px;padding:3px;gap:0}.zoom .sq{height:31px;width:32px}.zoom .sq svg{width:16px}.zoom #fit{height:31px;padding:0 9px;font-variant-numeric:tabular-nums;min-width:63px}
@@ -34,7 +34,7 @@ label,.sub{font-size:13px;font-weight:500;color:#53545e;display:block}.line{disp
 #palette{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#palette button{position:relative;padding:0;width:100%;aspect-ratio:1;height:auto;min-width:0;border:1px solid transparent}
 #palette button[aria-pressed=true]{border-color:#eb5255;box-shadow:0 0 0 .5px #eb5255;background:#fff4f3}#palette button:hover{border-color:#f09a96}#palette svg{width:76%;height:auto;overflow:visible;stroke:none}.link{font-size:12px;color:#73747e;padding:0 6px;gap:5px;height:28px;margin-right:-5px}.link svg{width:14px;height:14px}
 .selectwidth{background:#f3f3f6;padding:3px;gap:3px;border-radius:9px;margin-bottom:23px}.selectwidth button{flex:1;min-width:0;font-size:13px;color:#696974;padding:0;height:31px;border-radius:7px;font-variant-numeric:tabular-nums}.selectwidth button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #20233519;color:#292931;font-weight:600}
-.range{display:grid;grid-template-columns:65px 1fr 58px;gap:12px;align-items:center;margin:15px 0}.range label{white-space:nowrap}.range output{font-size:12px;display:flex;gap:4px;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;background:#f6f6f8;border:1px solid #eeeef2;border-radius:7px;height:31px}.range output:after{content:'px';color:#83838c;font-size:11px}
+.range{display:grid;grid-template-columns:68px 1fr 58px;gap:12px;align-items:center;margin:15px 0}.range label{white-space:nowrap}.range output{font-size:12px;display:flex;gap:4px;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;background:#f6f6f8;border:1px solid #eeeef2;border-radius:7px;height:31px}.range output:after{content:'px';color:#83838c;font-size:11px}
 input[type=range]{width:100%;height:26px;margin:0;padding:0;appearance:none;-webkit-appearance:none;cursor:pointer;border:0;background:linear-gradient(to right,#ea4a50 var(--pct),#e7e7ec var(--pct)) left center/100% 4px no-repeat}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;background:white;border:1px solid #d4d4da;border-radius:50%;box-shadow:0 1px 4px #24304c28}
 input[type=range]::-moz-range-thumb{background:white;width:14px;height:14px;border:1px solid #d4d4da;border-radius:50%;box-shadow:0 1px 4px #24304c28}
@@ -118,16 +118,16 @@ document.querySelectorAll('[data-i]').forEach(n=>n.prepend(glyph(n.dataset.i)));
 const makeBtn=(par,label,fn,ico)=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(ico)b.prepend(glyph(ico));$(par).append(b);return b};
 const pressed=(n,v)=>n.setAttribute('aria-pressed',String(!!v));
 const clone=obj=>JSON.parse(JSON.stringify(obj)), langFont='"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
-const baseLayout={width:402,icon:34,font:13,gap:0,row:9};
+const baseLayout={width:402,icon:34,font:13,gap:4,row:8};
 const defaults=themes.map(t=>t.words.map((word,i)=>({word,icon:t.order[i]})));
-const ranges=[['icon','图标高度',24,42],['font','文字字号',11,16],['gap','图文间距',0,12],['row','两行间距',4,24]];
-const widths=[375,390,402,430], historyBack=[],historyNext=[],key='shortcut-studio-home-1';
+const ranges=[['icon','图标框高度',24,42],['font','文字字号',11,16],['gap','图文间距',0,12],['row','两行间距',4,24]];
+const widths=[375,390,402,430], historyBack=[],historyNext=[],key='shortcut-studio-home-2';
 let state={scene:0,index:0,items:clone(defaults),layout:clone(baseLayout)},preview=false,zoom=0,activeField='',draft=null,toastTimer,composition=false;
 function toast(msg){clearTimeout(toastTimer);$('toast').textContent=msg;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1900)}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}}
 try{
- const o=JSON.parse(localStorage.getItem(key)),ok=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
- if(o&&ok(o.scene,0,2)&&ok(o.index,0,9)&&widths.includes(o.layout.width)&&ranges.every(([k,,a,b])=>ok(o.layout[k],a,b))&&o.items.length===3&&o.items.every(t=>t.length===10&&t.every(x=>ok(x.icon,0,9)&&typeof x.word==='string'&&x.word.length<=12)))state=o;
+ const v2=localStorage.getItem(key),o=JSON.parse(v2||localStorage.getItem('shortcut-studio-home-1')),ok=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
+ if(o&&ok(o.scene,0,2)&&ok(o.index,0,9)&&widths.includes(o.layout.width)&&ranges.every(([k,,a,b])=>ok(o.layout[k],a,b))&&o.items.length===3&&o.items.every(t=>t.length===10&&t.every(x=>ok(x.icon,0,9)&&typeof x.word==='string'&&x.word.length<=12))) {if(!v2&&o.layout.gap===0&&o.layout.row===9){o.layout.gap=4;o.layout.row=8}state=o;save()}
 }catch(e){}
 const current=()=>state.items[state.scene][state.index];
 function edit(fn,field=''){
@@ -151,18 +151,18 @@ function linesFor(word,size,w){
  }return lines
 }
 function artwork(){
- const list=state.items[state.scene],{width,icon,font,gap,row}=state.layout,cell=(width-24)/5,lh=font+9;
+ const list=state.items[state.scene],{width,icon,font,gap,row}=state.layout,cell=(width-24)/5,lh=font+5;
  const boxes=[],root=el('svg',{width,role:'img','aria-label':themes[state.scene].name+'金刚区'});
  root.setAttributeNS('http://www.w3.org/2000/xmlns/','xmlns:xlink','http://www.w3.org/1999/xlink');
- const lines=list.map(a=>linesFor(a.word,font,cell-3));let top=14;
+ const lines=list.map(a=>linesFor(a.word,font,cell-3));let top=12;
  for(let r=0;r<2;r++){
-  const h=icon+gap+lh*Math.max(...lines.slice(r*5,r*5+5).map(q=>q.length));
+  const h=Math.max(44,icon+gap+lh*Math.max(...lines.slice(r*5,r*5+5).map(q=>q.length)));
   for(let j=0;j<5;j++){
    const i=r*5+j,l=12+j*cell,x=l+cell/2,g=el('g',{id:'entry-'+(i+1)});root.append(g);addImage(g,list[i].icon,x,top,icon);
    lines[i].forEach((s,z)=>{const t=el('text',{x,y:top+icon+gap+(z+.5)*lh+font*.35,'text-anchor':'middle','font-size':font,'font-family':langFont,fill:'#000000'});t.textContent=s;g.append(t)});
    boxes.push({x:l,y:top,width:cell,height:h});
   }
-  top+=h+(r===0?row:14)
+  top+=h+(r===0?row:12)
  }
  root.setAttribute('height',top);root.setAttribute('viewBox','0 0 '+width+' '+top);
  return {root,width,height:top,boxes}
@@ -192,6 +192,7 @@ function scale(){
 function render(){
  const {scene,index,layout}=state,item=current(),t=themes[scene];
  draft=artwork();const {root,width,height,boxes}=draft;$('render').replaceChildren(root);
+ $('info').textContent='五列等宽，四周留白 12 px，文字行高 '+(layout.font+5)+' px。布局会同步到三个场景。';
  $('index').textContent=String(index+1).padStart(2,'0')+' / 10';
  $('dimensions').textContent=width+' × '+height+' px';$('artTitle').textContent='首页金刚区  /  '+t.name;
  if(!composition&&$('word').value!==item.word)$('word').value=item.word;
